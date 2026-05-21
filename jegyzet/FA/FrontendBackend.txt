@@ -1,0 +1,712 @@
+ FrontendBackend
+---------------------------------------
+ 1.	lépés: a projectek létrehozása
+wsl
+docker exec -it 8d49076f7d83 /bin/bash
+frontend: 	npx create-react-app ittleszazalkalmazasodneve
+npm install axios
+npm install bootstrap
+npm start
+
+backend: 	composer create-project laravel/laravel backend
+php artisan install:api
+
+env. fájlban az alábbiak kellenek (hacsak nincs más esetleges instrukció): 	DB_CONNECTION=mysql
+DB_HOST=db2
+DB_PORT=3306
+DB_DATABASE=adatbazisneve
+DB_USERNAME=root
+DB_PASSWORD=Aa123456@
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=backend
+DB_USERNAME=root
+DB_PASSWORD=
+
+php artisan key:generate
+php artisan serve  --host=0.0.0.0  --port=8000
+--------------------------------
+import logo from './logo.svg';
+import './App.css';
+
+function App() {
+  return (
+    <div className="App">
+      <header className="App-header">
+        <h1>Frontend</h1>
+      </header>
+    </div>
+  );
+}
+
+export default App;
+----------------------------
+Példa App.js:
+
+import { ProjektProvider } from "./contexts/ProjectContext";
+import Lista from "./components/BejegyzesLista";
+
+function App() {
+  return (
+    <ProjektProvider>
+      <div className="container">
+        <header>
+          <h1>Kizöldítjük a Földet</h1>
+        </header>
+        <main>
+          <Lista />
+        </main>
+      </div>
+    </ProjektProvider>
+  );
+}
+
+export default App;
+----------------------------
+
+.App {
+  text-align: center;
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 10vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+	--------------------------
+2.	lépés: a laravel project elkészítésének menete
+php artisan make:model Tablaneve -mfcrs
+
+Migrációs fileban a tábla oszlopait kell létrehozni:
+	Schema::create('users', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('pelda_id')->constrained('hivatkozott tábla’, 'hivatkozott_id');-> ha idegenkulcsra kell hivatkozni
+        pl  $table->foreignId('tevekenyseg_id')->constrained('activities', 'tevekenyseg_id'); --> tevekenyseg tablabol ,ez a kulso kulcs ez kapcsol ossze 2 tablat de ez csak egyszer kell
+        az osszekotes csak egyszer kel balrol jobra 
+        $table->string('peldanev1');
+        $table->string('peldanev2');
+        $table->boolean('peldanev3');
+        $table->integer(peldanev4);
+        $table->rememberToken();
+        $table->timestamps();
+});
+Model filekban az alábbi eljárások fontosak:
+use HasFactory;-->utan
+
+protected $primaryKey = 'id';
+
+(ekkor enged bármiféle adatot!)
+protected $fillable = [
+        'tevekenyseg_id',
+        'osztaly_nev',
+        'allapot',
+    ];
+
+
+(ha az adatban van boolean)
+    protected $casts = [
+        'allapot' => 'boolean',
+    ];
+
+(ha valamilyen külső kulcsra kell hivatkozni, aminek nem id a neve)
+    public function tablaneve(): BelongsTo
+    {
+        return $this->belongsTo(Modellneve::class, 'idegen_id', 'hivatkozott_id');
+    }
+(ha meg id, akkor csak ennyi)
+public function tabalaneve(): BelongsTo
+ { 
+return $this->belongsTo(Modellneve::class); 
+}
+
+
+Controllerek, apik és seederek létrehozása
+
+Controllerben néhány függvény:
+userbe nem kell semmi
+
+lekéri a tábla összes adatát json formában:
+
+    public function index()
+    {
+        $peldas = Pelda::all(); --->pelda az a tabla nev
+        (vagy ha másik táblára hivatkozik, akkor $peldas = Pelda::with(’masiktabla’)->get();
+        return response()->json($peldas);
+    }
+
+
+
+kell ha van id
+lekérdezi egyetlen darab sor adatait id alapján:
+
+    public function show($id)
+    {
+        $osztalynev = Osztalynev::find($id);
+
+        if (!$posts osztalynev) {
+            return response()->json(['message' => 'Nincs ilyen tevékenység!'], 404);
+        }
+
+        return response()->json($osztalynev);
+    }
+
+
+mindig
+létrehoz egy validált új adatot, mindig kell ha nincs adatod:    
+
+public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'tevekenyseg_id' => 'required|integer|exists:tevekenysegs,tevekenyseg_id',
+            'osztaly_nev' => 'required|string|min:2|max:50',
+            'allapot' => 'required|boolean',
+        ]);
+
+        $tevekenysegs = Tevekenyseg::create($validated);
+
+        return response()->json($tevekenysegs, 201);
+    
+    }
+ha valamelyik tabalabol veszi az adataokat kell
+módosít egy meglévő adatot:
+    public function update(Request $request, $id)
+    {
+        $szakdoga = Szakdoga::find($id);
+
+        if (!$szakdoga) {
+            return response()->json(['message' => 'Nincs találat'], 404);
+        }
+
+        $validated = $request->validate([
+            'szakdoga_nev' => 'sometimes|required|string|max:255',
+            'githublink' => 'sometimes|required|url',
+            'oldallink' => 'sometimes|required|url',
+            'tagok_neve' => 'sometimes|required|string'
+        ]);
+
+        $szakdoga->update($validated);
+
+        return response()->json($szakdoga);
+    }
+
+töröl egy meglévő adatot:
+public function destroy($id)
+{
+    $szakdoga = Szakdoga::find($id);
+
+    if ($szakdoga) {
+        $szakdoga->delete();
+        return response()->json(['message' => 'Sikeres törlés'], 200);
+    }
+
+    return response()->json(['message' => 'Nem található'], 404);
+}
+
+
+
+user seeder
+    public function run(): void
+    {
+       
+        User::factory()->count(8)->create();
+
+        User::factory()->create([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'class_name' => '10.A',
+        ]);
+
+        $tevekenysegs = Tevekenyseg::factory()->count(7)->create();
+
+        Tevekenyseg::factory()->count(20)->recycle($tevekenysegs)->create();
+
+        Bejegyzesek::factory()->create([
+            'tevekenyseg_id' => $tevekenysegs->first()->tevekenyseg_id,
+            'osztaly_nev' => '12.A',
+            'allapot' => true,
+        ]);
+    }
+
+
+Egy alapvető DatabaseSeeder.php tartalma:
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Activity;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * Seed the application's database.
+     */
+    public function run(): void
+    {
+        User::factory()->count(8)->create();
+
+        User::factory()->create([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'class_name' => '10.A',
+        ]);
+
+        $activities = Activity::factory()->count(7)->create();
+
+        Post::factory()->count(20)->recycle($activities)->create();
+
+        Post::factory()->create([
+            'tevekenyseg_id' => $activities->first()->tevekenyseg_id,
+            'osztaly_nev' => '12.A',
+            'allapot' => true,
+        ]);
+    }
+}
+
+Ha nem kell az user, vagy le kell generáltatni magát a factoryt máshonnan:
+
+class DatabaseSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * Seed the application's database.
+     */
+    public function run(): void
+    {
+
+$this->call([
+           		 KategoriaSeeder::class,
+       	 ]); //ezt kell először beírni, ha meg kell hívni bármit is
+        Category::factory(10)->create();
+
+        Action::factory(10)->create();
+
+        User::factory()->create([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+        ]);
+    }
+}
+
+Egy példa, amit majd DatabaseSeeder.php-ban meg kell hívni:
+class KategoriaSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        
+        // A feladat szerinti 4 kategória feltöltése 
+        Kategoria::create(['id' => 1, 'nev' => 'főétel']);
+        Kategoria::create(['id' => 2, 'nev' => 'leves']);
+        Kategoria::create(['id' => 3, 'nev' => 'édesség']);
+        Kategoria::create(['id' => 4, 'nev' => 'saláta']);
+    
+    }
+}
+Mindig kell
+Fontos, hogy az id magától generálódik, nem kell factoryzni:
+
+class ActionFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'kat_id'=> fake()->numberBetween(1,10),
+            'tev_nev'=> fake()->word(),
+            'allapot'=> fake()->boolean()
+        ];
+    }
+..........................
+pelda factory
+ public function definition(): array
+    {
+        return [
+            'name' => fake()->name(),
+            'email' => fake()->unique()->safeEmail(),
+            'class_name' => fake()->randomElement([
+                '9.A',
+                '9.B',
+                '10.A',
+                '10.B',
+                '11.A',
+                '12.A',
+            ]),
+            'password' => static::$password ??= Hash::make('password'),
+            'remember_token' => Str::random(10),
+        ];
+    }
+--------------------------
+seedelés /factory(teszt adatok generálása):
+Ha megadott elem közül kell random generálni:
+    <?php
+
+namespace Database\Factories;
+
+use App\Models\Activity;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Activity>
+ */
+class ActivityFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'tevekenyseg_nev' => fake()->unique()->randomElement([
+                	'kerékpárral jöttem iskolába', 
+                	'rollerrel jöttem iskolába', 
+                	'10 km-t gyalogoltam buszozás helyett', 
+                	'ültettem fát', 
+                	'ültettem virágot', 
+                	'ültettem egyéb növényt', 
+                	'kevesebb vizet használtam a fürdéshez', 
+                	'összeszedtem a szemetet egy közterületen, erdőben, stb', 
+                	'tartós szatyorba vásároltam, nem nylonba', 
+                	'nem használtam egyszer használatos műanyagot', 
+                	'tartós csomagolású terméket vásároltam – pl üvegbe vettem a tejet, nem használtam pet palackot',  
+                	'környezetbarát csomagolású terméket vásároltam', 
+                	'kevesebb húst ettem a héten', 
+                	'ökológiai gazdaságból származó élelmiszert vettem', 
+                	'kirándultam, szabadban töltöttem időt a héten', 
+                	'kevesebb ruhát/terméket vásároltam a héten, hogy fenntarthatóbb legyen a környeztünk!', 
+                	'önkénteskedtem a Greenpeace-nél, vagy más zöld szervezetnél', 
+
+            ]),
+            'pontszam' => fake()->numberBetween(5, 100),
+        ];
+    }
+}
+-------------------------
+rutes-->api.php
+php artisan install:api parancs kiadása után az api.php-ban így hozunk létre API-kat:
+
+Route::get('/szakdogak',[SzakdogaController::class, 'index']);
+
+Route::post('/szakdogak',[SzakdogaController::class, 'store']);
+
+Route::put('/szakdogak/{id}',[SzakdogaController::class, 'update']);
+
+Route::delete('/szakdogak/{id}', [SzakdogaController::class, 'destroy']);
+...............
+GET	 all 	/bejegyzesek	Visszaadja az összes bejegyzést a tevékenység nevével és pontszámával együtt
+GET 	osztaly_id 	/bejegyzesek/osztaly_id	Visszaadja egy adott osztály összes bejegyzését a tevékenység nevével és pontszámával együtt
+POST		/bejegyzes	Új bejegyzést rögzíthetünk a táblában
+<?php
+
+
+use App\Http\Controllers\PostController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum');
+
+
+Route::get('/posts', [PostController::class, 'index']);
+
+Route::get('/posts/{id}', [PostController::class, 'show']);
+
+Route::post('/posts', [PostController::class, 'store']);
+
+(FONTOS: importot ne felejtük le, mert akkor nem működnek, ha nincsenek)
+---------------------
+3.	lépés: a react project elkészítésének menete
+src
+    components
+        PostLista.js
+    contexts
+        ApiContext.js
+        ProjectContext.js
+ ---------------------       
+(Íme egy alapértelmezett központi axios fájl):
+ApiContext.js
+import axios from "axios";
+
+export const axiosInstance = axios.create({
+    baseURL: process.env.REACT_APP_API_URL || "http://localhost:8000/api",
+    timeout: 5000,
+    headers: { 'Content-Type': 'application/json' }
+});
+
+export default axiosInstance;
+---------------
+Egy context, ami a mögöttes logikát építi ki:
+ProjectContext.js
+
+import React, { createContext, useState, useEffect } from "react";
+import { axiosInstance } from "./ApiContext";(--> pontok szama nem mindegy)
+
+export const ProjektContext = createContext();
+
+export const ProjektProvider = ({ children }) => {
+    const [posts, setPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // GET - Adatok lekérése a Laravel backendtől
+    const getPosts = async () => {
+        try {
+            const response = await axiosInstance.get("/posts");
+            // Laravel-nél gyakran response.data vagy response.data.data a tömb
+            const adatok = Array.isArray(response.data) ? response.data : response.data.data;
+            setPosts(adatok || []);
+        } catch (error) {
+            console.error("Hiba a letöltésnél:", error);
+            setPosts([]); 
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // POST - Új bejegyzés küldése (store metódus a backendben)
+    const addPost = async (ujAdat) => {
+        try {
+            await axiosInstance.post("/posts", ujAdat);
+            getPosts(); // Frissítjük a listát a sikeres mentés után
+        } catch (error) {
+            console.error("Sikertelen mentés:", error);
+        }
+    };
+
+    useEffect(() => {
+        getPosts();
+    }, []);
+
+    return (
+        <ProjektContext.Provider value={{ posts, loading, addPost }}>
+            {children}
+        </ProjektContext.Provider>
+    );
+};
+-----------------------------
+PostLista.js
+import React, { useContext } from "react";
+import { ProjektContext } from "../contexts/ProjectContext";
+
+const PostLista = () => {
+    const { posts, loading, error } = useContext(ProjektContext);
+
+    if (loading) return <p>Töltés...</p>;
+    if (error) return <p>{error}</p>;
+
+    if (!Array.isArray(posts)) {
+        return <p>Hiba: Az adatok formátuma nem megfelelő.</p>;
+    }
+
+    if (posts.length === 0) {
+        return <p>Jelenleg nincs megjelenitheto adat.</p>;
+    }
+
+    return (
+        <div>
+            {posts.map((post) => (
+                <div key={post.id}>
+                    <h3>Osztaly: {post.osztaly_nev}</h3>
+                    <p>Tevekenyseg azonosito: {post.tevekenyseg_id}</p>
+                    <p>Tevekenyseg neve: {post.activity?.tevekenyseg_nev || "-"}</p>
+                    <p>Pontszam: {post.activity?.pontszam ?? "-"}</p>
+                    <p>Allapot: {post.allapot ? "Teljesitve" : "Folyamatban"}</p>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+
+export default PostLista;
+-------------------------------------
+
+Egyetlen gyerek komponens megjelenítése:
+import React, {useContext} from "react";
+import { ApiContext } from "../contexts/ApiContext";
+//ez a file jelenít meg egyetlen darab receptet
+//ha másik táblából kell adat, akkor tabla.oszlop
+const SorRecept = ({recept }) => {
+    const {torolAdat} = useContext(ApiContext);
+
+    return (
+        <tr>
+            <td>{recept.nev}</td>
+            <td>{recept.kategoria.nev}</td> 
+            <td><img src={recept.kep_eleresi_ut} alt={recept.leiras}></img></td>
+            <td>{recept.leiras}</td>
+            <td><button className="btn btn-danger btn-sm" onClick={()=> torolAdat(recept.id)}>❌</button></td>
+        </tr>
+
+    )
+}
+
+export default SorRecept;
+-----------------------
+Gyerek komponensek megjelenítése(melyet újra lehet hasznosítani):
+
+import React, { useContext } from 'react';
+import { ApiContext } from '../contexts/ApiContext';
+import SorRecept from './SorRecept';
+//ez meg a SorReceptet annyiszor fogja megjeleníteni, ahány adat van az adatbázisban
+const TablazatReceptek = () => {
+    const {receptLista} = useContext(ApiContext);
+
+
+    return (
+        <div className="table-responsive">
+            <table className="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Név</th>
+                        <th>Kategória</th>
+                        <th>Kép</th>
+                        <th>Leírás</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {receptLista.map((item) => (
+                        <SorRecept
+                            key={item.id}
+                            recept={item}
+                        />
+                    ))}
+                </tbody>
+
+            </table>
+        </div>
+    )
+}
+
+export default TablazatReceptek;
+------------------------------
+App.jsben így állítjuk össze a komponenseket:
+
+import React from "react";
+import { ApiProvider } from "./contexts/ApiContext";
+import TablazatReceptek from "./components/TablazatReceptek";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "./App.css";
+
+function App() {
+  return (
+    <ApiProvider>
+      <div className="container">
+        <header className="text=center my-4">
+          <h1>Gasztropropaganda</h1>
+        </header>
+
+        <main>
+          <section>
+            <TablazatReceptek/>
+          </section>
+        </main>
+      </div>
+    </ApiProvider>
+  );
+}
+...................
+export default App;
+import { ProjektProvider } from "./contexts/ProjectContext";
+import Lista from "./components/PostLista";
+
+function App() {
+  return (
+    <ProjektProvider>
+      <div className="container">
+        <header>
+          <h1>Kizöldítjük a Földet</h1>
+        </header>
+        <main>
+          <Lista />
+        </main>
+      </div>
+    </ProjektProvider>
+  );
+}
+
+export default App;
+--------------------
+
+4.	lépés: néhány fogalom, mely segíthet a vizsgán
+
+Alapfogalmak
+•	Komponens: A React alkalmazás alapvető építőköve, egy önálló, újrafelhasználható kódegység (függvény), amely a felhasználói felület egy részéért és annak megjelenítéséért felelős.
+•	Props: A komponenseknek kívülről átadott paraméterek (tulajdonságok), amelyek segítségével adatokat küldhetünk a szülő komponenstől a gyerek komponens felé; értékeük csak olvasható.
+•	State (Állapot): A komponensen belüli dinamikus adat, amely meghatározza a komponens aktuális viselkedését és kinézetét; ha az értéke megváltozik, a React automatikusan újrarendereli a felületet.
+•	Hook: Speciális függvények, amelyek lehetővé teszik a React állapotkezelési és életciklus-funkcióinak használatát funkcionális komponensekben anélkül, hogy osztályokat (class) kellene írnunk.
+•	useState hook: A leggyakrabban használt hook, amely egy állapotváltozót és egy annak frissítésére szolgáló függvényt ad vissza egy tömbben, kezdőérték megadása mellett.
+________________________________________
+Adatátvitel és Külső Kapcsolatok
+•	Context & Provider: A Context egy módszer az adatok globális megosztására a komponensfán keresztül "prop-drilling" (szinteken átívelő kézi továbbítás) nélkül. A Provider az a komponens, amely körbeöleli az alkalmazást (vagy egy részét), és elérhetővé teszi a benne tárolt value értéket az összes leszármazott számára.
+•	useContext hook: Ezzel a hook-kal tudunk egy adott komponensen belül egyszerűen hozzáférni egy korábban létrehozott Context aktuális értékéhez.
+•	RESTful alkalmazás: Olyan szoftverarchitektúra, amely a HTTP protokoll szabványait (GET, POST, PUT, DELETE) használja az erőforrások elérésére és módosítására, általában JSON formátumban.
+•	Asszinkron hívás: Olyan művelet (pl. adatlekérés a szerverről), amely nem blokkolja a program futását; a kérés elindul a háttérben, és a válasz megérkezésekor fut le a hozzárendelt logika.
+•	Végpont (Endpoint): Egy specifikus webcím (URL) az API-n belül, ahol egy adott erőforrás elérhető vagy egy konkrét művelet végrehajtható.
+•	HTTP kérés: Üzenetváltás a kliens (böngésző) és a szerver között, amely tartalmazza a metódust (mit akarunk csinálni), az URL-t és opcionálisan adatokat (body).
+________________________________________
+Logika és Navigáció
+•	useEffect: Mellékhatások (pl. API hívások, feliratkozások, manuális DOM módosítás) kezelésére szolgáló hook, amely a komponens renderelése után fut le.
+•	useNavigate: A react-router-dom könyvtár hook-ja, amellyel programozottan (kódból, pl. egy gombnyomásra vagy sikeres mentés után) tudjuk átirányítani a felhasználót egy másik útvonalra.
+•	Űrlap, mint saját állapottal rendelkező elem: Reactben az űrlapmezők (inputok) értékét általában a React state-je vezérli, így az input aktuális értéke mindig szinkronban van a komponens belső állapotával (controlled component).
+•	Űrlap működéséhez szükséges elemek: Kell egy state az adatok tárolásához, a mező value attribútuma ezt az állapotot mutatja, az onChange esemény frissíti az állapotot gépeléskor, az onSubmit pedig kezeli az adatok beküldését (gyakran event.preventDefault() használatával a frissítés megelőzésére).
+•	Navigáció és routing készítése: A react-router-dom használatával az alkalmazást egy BrowserRouter-be csomagoljuk, a Routes és Route komponensekkel definiáljuk az útvonal-alkatrész párokat, a navigációhoz pedig a Link komponenst vagy a useNavigate hook-ot használjuk.
+1. Token-alapú hitelesítés (pl. JWT - JSON Web Token)
+Mire való? Azonosításra és jogosultságkezelésre (Ki vagy te?).
+•	Működése: Amikor bejelentkezel, a szerver ad neked egy tokent (mint egy digitális belépőkártyát). Ezt a tokent a böngésző elmenti (LocalStorage-ba vagy sütibe), és minden egyes kérésnél elküldi a szervernek (általában az Authorization: Bearer <token> fejlécben).
+•	Célja: Kiváltja a hagyományos, szerveroldali munkamenet-tárolást (session). A szervernek nem kell adatbázisban keresgélnie, a token önmagában igazolja a kilétedet.
+2. CSRF Token (Cross-Site Request Forgery elleni védelem)
+Mire való? A felhasználó szándékának igazolására (Valóban te akartad ezt a műveletet?).
+•	Működése: A szerver generál egy egyedi, véletlenszerű kódot minden munkamenethez vagy űrlaphoz. Ezt a kódot a kliensnek vissza kell küldenie a szervernek (pl. egy rejtett űrlapmezőben vagy egy egyedi fejlécben) minden olyan műveletnél, ami változtat az adatokon (POST, PUT, DELETE).
+•	Célja: Megakadályozza, hogy egy kártékony weboldal a háttérben – anélkül, hogy tudnál róla – kéréseket küldjön a nevedben (pl. pénzátutalás vagy jelszómódosítás), kihasználva azt, hogy a böngésződ automatikusan küldi a sütiket (cookies).
+________________________________________
+A legfőbb különbségek táblázatban
+Szempont	Hitelesítési Token (JWT)	CSRF Token
+Fő feladata	Azonosítás: Megmondja a szervernek, ki a felhasználó.	Védelem: Bizonyítja, hogy a kérés a saját oldaladról jött.
+Élettartam	Hosszabb (percek, órák vagy napok).	Rövid (gyakran kérésenként vagy munkamenetenként változik).
+Hol utazik?	Authorization fejlécben vagy Sütiben (Cookie).	Rejtett űrlapmezőben vagy egyedi HTTP fejlécben.
+Támadás, ami ellen véd	Jogosulatlan hozzáférés (ellopott jelszó helyett).	Cross-Site Request Forgery (kérés-hamisítás).
+Exportálás Táblázatok-fájlba
+________________________________________
+Mikor melyiket használd?
+1.	Ha a JWT-t LocalStorage-ban tárolod: Ilyenkor a kéréseket manuálisan, JavaScripttel kell összeállítanod (Authorization header). Mivel a böngésző nem küldi el automatikusan a LocalStorage tartalmát más oldalak kéréseihez, alapvetően védve vagy a CSRF ellen.
+2.	Ha a JWT-t (vagy Session ID-t) Sütiben (Cookie) tárolod: Ez biztonságosabb az XSS (kódbefecskendezés) ellen, de mivel a böngésző automatikusan csatolja a sütiket minden kéréshez, sebezhetővé válsz a CSRF-el szemben. Ilyenkor kötelező a CSRF token használata is.
+Ez egy kiváló összefoglaló lesz a jegyzetedbe. A beküldött tananyagaid (REACT_alapok_props_state..., REACT_halado_Context API..., REACT_alapok_rootolas...) alapján összeszedtem a legfontosabb Laravel backend és React frontend kifejezéseket, rövid definícióval és egy-egy soros példakóddal.
+Laravel Backend (A "Konyha")
+•	Migration: Az adatbázis-táblák verziókezelése és szerkezetének leírása PHP kódban.
+o	Schema::create('posts', function (Blueprint $table) { $table->string('title'); });
+•	Model: PHP osztály, amely egy adatbázis-táblát képvisel és kezel (Eloquent ORM).
+o	class Post extends Model { protected $fillable = ['title', 'content']; }
+•	Controller: A logika helye, amely feldolgozza a kérést és választ ad (pl. JSON).
+o	public function index() { return response()->json(Post::all()); }
+•	API Route: Olyan útvonal, amelyen a frontend eléri a backend adatait.
+o	Route::get('/posts', [PostController::class, 'index']);
+•	CORS (Cross-Origin Resource Sharing): Biztonsági beállítás, amely engedélyezi a React-nek, hogy adatot kérjen a Laraveltől.
+o	'allowed_origins' => ['http://localhost:3000'],
+________________________________________

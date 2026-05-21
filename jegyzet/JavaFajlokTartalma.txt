@@ -1,0 +1,253 @@
+ 
+-------------------------
+JavaFajlokTartalma
+------------------------
+
+package controller;
+
+import model.SzoModel;
+
+public class SzoController {
+
+    private SzoModel model;
+
+    public SzoController(SzoModel model) {
+        this.model = model;
+    }
+
+    public SzoModel getModel() {
+        return model;
+    }
+}
+
+package model;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.*;
+
+public class SzoModel {
+
+    private List<String> sorok = new ArrayList<>();
+    private String teljesSzoveg = "";
+
+    public SzoModel(String fajlNev) {
+        beolvas(fajlNev);
+    }
+
+    private void beolvas(String fajlNev) {
+        try {
+            sorok = Files.readAllLines(Paths.get(fajlNev));
+
+            teljesSzoveg = "";
+            for (String sor : sorok) {
+                teljesSzoveg += sor + " ";
+            }
+
+        } catch (IOException e) {
+            System.out.println("Hiba a fájl olvasásakor!");
+        }
+    }
+
+    //  2. feladat – szavak száma
+    public int getSzavakSzama() {
+        String[] szavak = teljesSzoveg.trim().split("\\s+");
+        return szavak.length;
+    }
+
+    //  3. feladat – leghosszabb szó
+    public String getLeghosszabbSzo() {
+        String[] szavak = teljesSzoveg.trim().split("\\s+");
+
+        String max = szavak[0];
+        for (String s : szavak) {
+            if (s.length() > max.length()) {
+                max = s;
+            }
+        }
+        return max;
+    }
+
+    //  4. feladat
+    public int karakterDb(String szoveg, char c) {
+        int db = 0;
+        for (int i = 0; i < szoveg.length(); i++) {
+            if (szoveg.charAt(i) == c) {
+                db++;
+            }
+        }
+        return db;
+    }
+
+    //  5. feladat – RANDOM KEVERÉS (EZ VOLT A NAGY HIBA!)
+    public String atalakit(String szo) {
+        if (szo.length() <= 2) return szo;
+
+        char elso = szo.charAt(0);
+        char utolso = szo.charAt(szo.length() - 1);
+
+        List<Character> kozep = new ArrayList<>();
+        for (int i = 1; i < szo.length() - 1; i++) {
+            kozep.add(szo.charAt(i));
+        }
+
+        Collections.shuffle(kozep); //  véletlen keverés
+
+        String kozepStr = "";
+        for (char c : kozep) {
+            kozepStr += c;
+        }
+
+        return elso + kozepStr + utolso;
+    }
+
+    //  6. feladat
+    public String kulonbozoKarakterek() {
+        Set<Character> halmaz = new LinkedHashSet<>();
+
+        for (char c : teljesSzoveg.toCharArray()) {
+            if (c != ' ') {
+                halmaz.add(c);
+            }
+        }
+
+        String eredmeny = "";
+        for (char c : halmaz) {
+            eredmeny += c + ", ";
+        }
+
+        return eredmeny.substring(0, eredmeny.length() - 2);
+    }
+
+    //  7. feladat
+    public String statisztika(String szoveg) {
+        Map<Character, Integer> map = new LinkedHashMap<>();
+
+        for (char c : szoveg.toCharArray()) {
+            if (c == ' ') continue;
+
+            map.put(c, map.getOrDefault(c, 0) + 1);
+        }
+
+        String eredmeny = "";
+        for (var e : map.entrySet()) {
+            eredmeny += e.getKey() + ":" + e.getValue() + ", ";
+        }
+
+        return eredmeny.substring(0, eredmeny.length() - 2);
+    }
+
+    public String getTeljesSzoveg() {
+        return teljesSzoveg;
+    }
+}
+
+package view;
+
+import model.SzoModel;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class GuiSwingSzoView {
+
+    public GuiSwingSzoView() {
+
+        SzoModel model = new SzoModel("forras.txt");
+
+        JFrame frame = new JFrame("Szöveg feldolgozó");
+        frame.setSize(700, 400);
+        frame.setLayout(new BorderLayout());
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+
+        JTextArea area = new JTextArea();
+        frame.add(new JScrollPane(area), BorderLayout.CENTER);
+
+        JPanel panel = new JPanel(new GridLayout(4, 1));
+
+        JButton eredeti = new JButton("Eredeti");
+        JButton rovid = new JButton("Rövid szó");
+        JButton atalakit = new JButton("Átalakító");
+
+        JSpinner spinner = new JSpinner(new SpinnerNumberModel(2, 2, 100, 1));
+
+        panel.add(eredeti);
+        panel.add(rovid);
+        panel.add(atalakit);
+        panel.add(spinner);
+
+        frame.add(panel, BorderLayout.WEST);
+
+        eredeti.addActionListener(e ->
+                area.setText(model.getTeljesSzoveg())
+        );
+
+        rovid.addActionListener(e ->
+                area.setText(model.getLeghosszabbSzo())
+        );
+
+        atalakit.addActionListener(e -> {
+            area.setText("");
+
+            int db = (int) spinner.getValue();
+            String[] szavak = model.getTeljesSzoveg().split("\\s+");
+
+            area.append(model.getTeljesSzoveg() + "\n");
+
+            for (int i = 1; i < db; i++) {
+                for (String s : szavak) {
+                    area.append(model.atalakit(s) + " ");
+                }
+                area.append("\n");
+            }
+        });
+
+        frame.addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                int valasz = JOptionPane.showConfirmDialog(
+                        frame,
+                        "Biztos ki szeretnél lépni?",
+                        "Kilépés",
+                        JOptionPane.YES_NO_OPTION
+                );
+
+                if (valasz == JOptionPane.YES_OPTION) {
+                    System.exit(0);
+                }
+            }
+        });
+
+        frame.setVisible(true);
+    }
+}
+
+package view;
+
+import model.SzoModel;
+
+public class KonsolSzoView {
+
+    public KonsolSzoView() {
+
+        SzoModel model = new SzoModel("forras.txt");
+
+        System.out.println("1. feladat: fájl beolvasva!");
+        System.out.println("2. feladat: szavak száma: " + model.getSzavakSzama());
+        System.out.println("3. feladat: leghosszabb szó: " + model.getLeghosszabbSzo());
+
+        char karakter = 'a';
+        System.out.println("4. feladat: '" + karakter + "' karakter előfordulása: "
+                + model.karakterDb(model.getTeljesSzoveg(), karakter));
+
+        System.out.println("5. feladat: átalakított szó: "
+                + model.atalakit("programozas"));
+
+        System.out.println("6. feladat: különböző karakterek: "
+                + model.kulonbozoKarakterek());
+
+        System.out.println("7. feladat: karakterek száma: "
+                + model.statisztika(model.getTeljesSzoveg()));
+    }
+}

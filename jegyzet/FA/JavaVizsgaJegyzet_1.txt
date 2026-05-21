@@ -1,0 +1,473 @@
+Java
+Dolgozat - április 23
+
+------------------------------------------------------------
+
+Mappa struktúra:
+
+src
+   main
+      java
+         app (packages)
+            Program.java
+         modell (packages)
+            Szavak.java
+            SzavakKezelo.java
+         nezet (packages)
+            Konzol.java
+            Swing.java
+
+src-én kívül van az "adatok.txt"
+
+------------------------------------------------------------
+
+adatok.txt tartalma:
+
+
+Micimackó egy piros színű pólót visel
+
+------------------------------------------------------------
+
+Program.java tartalma:
+
+
+package app;
+
+import nezet.Konzol;
+import nezet.Swing;
+
+import javax.swing.*;
+
+public class Program {
+    public static void main(String[] args) {
+        new Konzol();
+        SwingUtilities.invokeLater(() -> new Swing().setVisible(true));
+    }
+}
+
+------------------------------------------------------------
+
+Szavak.java tartalma:
+
+
+package modell;
+
+public class Szavak {
+    private String eredetiSzoveg;
+
+    public Szavak(String eredetiSzoveg) {
+        this.eredetiSzoveg = eredetiSzoveg;
+    }
+
+    public String getEredetiSzoveg() {
+        return eredetiSzoveg;
+    }
+
+    public void setEredetiSzoveg(String eredetiSzoveg) {
+        this.eredetiSzoveg = eredetiSzoveg;
+    }
+
+    @Override
+    public String toString() {
+        return eredetiSzoveg;
+    }
+}
+
+------------------------------------------------------------
+
+SzavakKezelo.java tartalma:
+
+
+package modell;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+public class SzavakKezelo {
+    private Szavak szavak;
+    private Random random;
+
+    public SzavakKezelo() {
+        random = new Random();
+        szavak = new Szavak(beolvas());
+    }
+
+    // 1. feladat
+    private String beolvas() {
+        try {
+            return Files.readString(Path.of("adatok.txt"), StandardCharsets.UTF_8).trim();
+        }
+        catch (IOException e) {
+            System.out.println("Hibás fájlbeolvasás!");
+            return "";
+        }
+    }
+
+    public String getEredetiSzoveg() {
+        return szavak.getEredetiSzoveg();
+    }
+
+    public String[] szoTomb() {
+        if (getEredetiSzoveg().isEmpty()) {
+            return new String[0];
+        }
+        return getEredetiSzoveg().split("\\s+");
+    }
+
+    // 2. feladat
+    public int szavakSzama() {
+        return szoTomb().length;
+    }
+
+    // 3. feladat
+    public String leghosszabbSzo() {
+        String[] tomb = szoTomb();
+        if (tomb.length == 0) {
+            return "";
+        }
+
+        String max = tomb[0];
+        for (int i = 0; i < tomb.length; i++) {
+            if (tomb[i].length() > max.length()) {
+                max = tomb[i];
+            }
+        }
+        return max;
+    }
+
+    // 4. feladat
+    public int betuDb(String szo, char betu) {
+        int db = 0;
+        for (int i = 0; i < szo.length(); i++) {
+            if (szo.charAt(i) == betu) {
+                db++;
+            }
+        }
+        return db;
+    }
+
+    // 5. feladat
+    public String kevertSzo(String szo) {
+        if (szo == null || szo.length() <= 2) {
+            return szo;
+        }
+
+        char elso = szo.charAt(0);
+        char utolso = szo.charAt(szo.length() - 1);
+
+        List<Character> kozepe = new ArrayList<>();
+
+        for (int i = 1; i < szo.length() - 1; i++) {
+            kozepe.add(szo.charAt(i));
+        }
+        Collections.shuffle(kozepe, random);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(elso);
+        for (int i = 0; i < kozepe.size(); i++) {
+            sb.append(kozepe.get(i));
+        }
+        sb.append(utolso);
+        return sb.toString();
+    }
+
+    public String kevertTeljesSzoveg() {
+        String[] tomb = szoTomb();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tomb.length; i++) {
+            sb.append(kevertSzo(tomb[i]));
+            if (i < tomb.length - 1) {
+                sb.append(" ");
+            }
+        }
+        return sb.toString();
+    }
+
+    // 6. feladat
+//    public String kulonbozoBetuk() {
+//        String szoveg = getEredetiSzoveg();
+//        StringBuilder sb = new StringBuilder();
+//
+//        for (int i = 0; i < szoveg.length(); i++) {
+//            char c = szoveg.charAt(i);
+//
+//            // Csak a tényleges betűket vizsgáljuk (szóközöket, írásjeleket és újsorokat kihagyjuk)
+//            if (Character.isLetter(c)) {
+//                // Ha a StringBuilder-ben még nem szerepel ez a karakter
+//                if (sb.indexOf(String.valueOf(c)) == -1) {
+//                    if (sb.length() > 0) {
+//                        sb.append(", ");
+//                    }
+//                    sb.append(c);
+//                }
+//            }
+//        }
+//        return sb.toString();
+//    }
+
+    // 6. feladat: Különböző betűk visszaadása StringBuilder nélkül
+    public String kulonbozoBetuk() {
+        String szoveg = getEredetiSzoveg();
+        String kulonbozok = "";
+
+        for (int i = 0; i < szoveg.length(); i++) {
+            char c = szoveg.charAt(i);
+
+            // Csak a tényleges betűket vizsgáljuk
+            if (Character.isLetter(c)) {
+                // Ha a karakter még nem szerepel a stringben
+                if (kulonbozok.indexOf(c) == -1) {
+                    if (!kulonbozok.isEmpty()) {
+                        kulonbozok += ", ";
+                    }
+                    kulonbozok += c;
+                }
+            }
+        }
+        return kulonbozok;
+    }
+
+    // 7. feladat
+//    public String karakterekSzama(String szoveg) {
+//        StringBuilder kulonbozok = new StringBuilder();
+//        // Indexeléshez egy int tömb az összes lehetséges karakternek
+//        int[] db = new int[65536];
+//
+//        // Betűk megszámlálása és egyedi listába gyűjtése
+//        for (int i = 0; i < szoveg.length(); i++) {
+//            char c = szoveg.charAt(i);
+//
+//            if (Character.isLetter(c)) {
+//                db[c]++;
+//                if (kulonbozok.indexOf(String.valueOf(c)) == -1) {
+//                    kulonbozok.append(c);
+//                }
+//            }
+//        }
+//
+//        // String kimenet felépítése (pl. A:2, z:1, a:4, B:2)
+//        StringBuilder eredmeny = new StringBuilder();
+//        for (int i = 0; i < kulonbozok.length(); i++) {
+//            char c = kulonbozok.charAt(i);
+//            eredmeny.append(c).append(":").append(db[c]);
+//            if (i < kulonbozok.length() - 1) {
+//                eredmeny.append(", ");
+//            }
+//        }
+//
+//        return eredmeny.toString();
+//    }
+
+    // 7. feladat: Karakterstatisztika StringBuilder használata nélkül
+    public String karakterekSzama(String szoveg) {
+        String kulonbozok = "";
+        // Indexeléshez egy int tömb az összes lehetséges karakternek
+        int[] db = new int[65536];
+
+        // Betűk megszámlálása és egyedi listába gyűjtése (sima Stringgel)
+        for (int i = 0; i < szoveg.length(); i++) {
+            char c = szoveg.charAt(i);
+
+            // Csak a betűket számoljuk
+            if (Character.isLetter(c)) {
+                db[c]++;
+                if (kulonbozok.indexOf(c) == -1) {
+                    kulonbozok += c;
+                }
+            }
+        }
+
+        // Eredmény string felépítése (pl. A:2, z:1, a:4, B:2)
+        String eredmeny = "";
+        for (int i = 0; i < kulonbozok.length(); i++) {
+            char c = kulonbozok.charAt(i);
+            eredmeny += c + ":" + db[c];
+
+            // Ha nem az utolsó elemnél járunk, teszünk utána vesszőt és szóközt
+            if (i < kulonbozok.length() - 1) {
+                eredmeny += ", ";
+            }
+        }
+
+        return eredmeny;
+    }
+}
+
+------------------------------------------------------------
+
+Konzol.java tartalma:
+
+
+package nezet;
+
+import modell.SzavakKezelo;
+
+public class Konzol {
+    private SzavakKezelo modell;
+
+    public Konzol() {
+        modell = new SzavakKezelo();
+
+        // 1. feladat
+        System.out.println("1. feladat: a fájl beolvasva!");
+        // 2. feladat
+        System.out.println("2. feladat: szavak száma: " + modell.szavakSzama());
+        // 3. feladat
+        System.out.println("3. feladat: leghosszabb szó: " + modell.leghosszabbSzo());
+        // 4. feladat
+        String hossz = modell.leghosszabbSzo();
+        if (!hossz.isEmpty()) {
+            char betu = hossz.charAt(0);
+            System.out.println("4. feladat: a(z) '" + betu + "' betű előfordulása a(z) \"" + hossz + "\" szóban: " + modell.betuDb(hossz, betu));
+        } else {
+            System.out.println("4. feladat: nincs adat!");
+        }
+        // 5. feladat
+        System.out.println("5. feladat: kevert szöveg: " + modell.kevertTeljesSzoveg());
+        // 6. feladat
+        System.out.println("6. feladat: különböző betűk: " + modell.kulonbozoBetuk());
+        // 7. feladat
+        System.out.println("7. feladat: betűk száma: " + modell.karakterekSzama(modell.getEredetiSzoveg()));
+    }
+}
+
+------------------------------------------------------------
+
+Swing.java tartalma:
+
+
+package nezet;
+
+import modell.SzavakKezelo;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+public class Swing extends JFrame {
+    private SzavakKezelo modell;
+
+    private JTextArea txtArea;
+    private JButton btnEredeti;
+    private JButton btnHosszuSzo;
+    private JButton btnGenerator;
+    private JSpinner spinner;
+
+    public Swing() {
+        modell = new SzavakKezelo();
+
+        setTitle("Betű keverő");
+        setSize(700, 400);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+
+        init();
+        elhelyez();
+        esemenyek();
+    }
+
+    private void init() {
+        txtArea = new JTextArea();
+        txtArea.setEditable(false);
+        txtArea.setLineWrap(true);
+        txtArea.setWrapStyleWord(true);
+
+        btnEredeti = new JButton("eredeti");
+        btnHosszuSzo = new JButton("hosszú szó");
+        btnGenerator = new JButton("generátor");
+
+        SpinnerNumberModel model = new SpinnerNumberModel(2, 2, 100, 1);
+        spinner = new JSpinner(model);
+    }
+
+    private void elhelyez() {
+        setLayout(new BorderLayout(10, 10));
+
+        JPanel balPanel = new JPanel();
+        balPanel.setLayout(new BoxLayout(balPanel, BoxLayout.Y_AXIS));
+
+        btnEredeti.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnHosszuSzo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnGenerator.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel lbl = new JLabel("sorok száma:");
+        lbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        spinner.setMaximumSize(new Dimension(100, 30));
+
+        balPanel.add(Box.createVerticalStrut(10));
+        balPanel.add(btnEredeti);
+
+        balPanel.add(Box.createVerticalStrut(10));
+        balPanel.add(btnHosszuSzo);
+
+        balPanel.add(Box.createVerticalStrut(10));
+        balPanel.add(btnGenerator);
+
+        balPanel.add(Box.createVerticalStrut(10));
+        balPanel.add(lbl);
+
+        balPanel.add(Box.createVerticalStrut(5));
+        balPanel.add(spinner);
+
+        balPanel.add(Box.createVerticalGlue());
+
+        JScrollPane scroll = new JScrollPane(txtArea);
+
+        add(balPanel, BorderLayout.WEST);
+        add(scroll, BorderLayout.CENTER);
+    }
+
+    private void esemenyek() {
+        btnEredeti.addActionListener(e ->
+                txtArea.setText(modell.getEredetiSzoveg()));
+
+        btnHosszuSzo.addActionListener(e ->
+                txtArea.setText(modell.leghosszabbSzo()));
+
+        btnGenerator.addActionListener(e -> {
+            int sorokSzama = (Integer) spinner.getValue();
+            StringBuilder sb = new StringBuilder();
+
+            sb.append(modell.getEredetiSzoveg());
+            for (int i = 2; i <= sorokSzama; i++) {
+                sb.append("\n").append(modell.kevertTeljesSzoveg());
+            }
+
+            txtArea.setText(sb.toString());
+        });
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                int valasz = JOptionPane.showConfirmDialog(
+                        Swing.this,
+                        "Biztos ki akarsz lépni?",
+                        "Kilépés", JOptionPane.YES_NO_OPTION);
+                if (valasz == JOptionPane.YES_OPTION) {
+                    dispose();
+                }
+            }
+        });
+    }
+}
+
+------------------------------------------------------------
+
+Konzol kinézet:
+
+
+1. feladat: a fájl beolvasva!
+2. feladat: szavak száma: 6
+3. feladat: leghosszabb szó: Micimackó
+4. feladat: a(z) 'M' betű előfordulása a(z) "Micimackó" szóban: 1
+5. feladat: kevert szöveg: Mccimkiaó egy poris sínzű póólt vseil
+6. feladat: különböző betűk: M, i, c, m, a, k, ó, e, g, y, p, r, o, s, z, í, n, ű, l, t, v
+7. feladat: betűk száma: M:1, i:4, c:2, m:1, a:1, k:1, ó:3, e:2, g:1, y:1, p:2, r:1, o:1, s:3, z:1, í:1, n:1, ű:1, l:2, t:1, v:1

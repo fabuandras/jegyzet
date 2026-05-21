@@ -1,0 +1,61 @@
+ 
+-----------
+JavaGUIElemek
+-------------
+JFrame frame = new JFrame("Szöveg feldolgozó"); -> Ez maga az ablak
+JPanel panel = new JPanel(new GridLayout(4, 1)); -> Komponensek tárolására szolgál
+JButton eredeti = new JButton("Eredeti"); -> Gomb, esemény indítására
+JTextArea area = new JTextArea(); -> Többsoros szöveg megjelenítése
+JScrollPane scroll = new JScrollPane(area); -> Görgethetővé teszi a tartalmat
+JSpinner spinner = new JSpinner(...); -> Szám kiválasztása
+JOptionPane.showConfirmDialog(...); -> Felugró megerősítő ablak
+Panel -> Komponensek tárolására szolgál
+Tabbed Pane -> Füles panel, több lap között lehet váltani
+Split Pane -> Két részre osztott terület
+Scroll Pane -> Görgethető tartalom megjelenítése
+Tool Bar -> Eszköztár gombokkal
+
+Desktop Pane -> Belső ablakok kezelése
+Internal Frame -> Ablak egy nagyobb ablakon belül
+Layered Pane -> Rétegesen egymásra helyezett elemek
+
+Label -> Szöveg vagy felirat megjelenítése
+Button -> Kattintható gomb
+Toggle Button -> Be/ki állapotú gomb
+Check Box -> Jelölőnégyzet (több is választható)
+Radio Button -> Egy választás több lehetőség közül
+Button Group -> Rádiógombok összekapcsolása
+
+Combo Box -> Lenyíló lista választáshoz
+List -> Lista több elemmel
+Slider -> Csúszka érték beállítására
+Text Field -> Egysoros szövegbevitel
+Text Area -> Többsoros szövegbevitel
+Formatted Field -> Formázott adatbevitel (pl. szám, dátum)
+Password Field -> Jelszó beviteli mező
+Spinner -> Szám léptetése nyilakkal
+
+Progress Bar -> Folyamat állapotát mutatja
+Separator -> Vizuális elválasztó vonal
+Text Pane -> Formázható szöveg megjelenítés
+Editor Pane -> HTML/RTF szöveg megjelenítése
+Tree -> Hierarchikus adatok fa struktúrában
+Table -> Táblázatos adatok megjelenítése
+
+Menu Bar -> Menü sáv (fent)
+Menu -> Menü lenyíló elemekkel
+Menu Item -> Menüben választható elem
+Menu Item / CheckBox -> Menü jelölőnégyzettel
+Menu Item / RadioButton -> Menü rádiógombbal
+Popup Menu -> Jobb klikkes menü
+Separator -> Menüben elválasztó
+
+Dialog -> Külön felugró ablak
+Frame -> Fő alkalmazás ablak
+Color Chooser -> Színválasztó ablak
+File Chooser -> Fájl kiválasztó ablak
+Option Pane -> Üzenet/figyelmeztető ablak
+
+
+
+

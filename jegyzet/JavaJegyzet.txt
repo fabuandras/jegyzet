@@ -1,0 +1,231 @@
+  ---------------
+JavaJegyzet
+------------------
+ 🔷 0. Projekt felépítés 
+Csomagok:
+model
+view
+controller (opcionális külön, de GUI-ban is lehet)
+main
+Osztályok:
+TextModel.java   ← LOGIKA (kötelező külön!)
+Main.java        ← konzol
+MainFrame.java   ← GUI
+________________________________________
+🔷 1. Fájl beolvasás (MODEL-ben!)
+package model;
+
+import java.io.*;
+import java.util.*;
+
+public class TextModel {
+private List<String> sorok = new ArrayList<>();
+private String teljesSzoveg = "";
+
+public TextModel(String fajlNev) {
+beolvas(fajlNev);
+}
+
+private void beolvas(String fajlNev) {
+try (BufferedReader br = new BufferedReader(new FileReader(fajlNev))) {
+String sor;
+while ((sor = br.readLine()) != null) {
+sorok.add(sor);
+teljesSzoveg += sor + " ";
+}
+} catch (IOException e) {
+System.out.println("Hiba a fájl olvasásakor!");
+}
+}
+________________________________________
+🔷 2. Sorok száma
+public int getSorokSzama() {
+return sorok.size();
+}
+________________________________________
+🔷 3. Legrövidebb szó
+public String getLegrovidebbSzo() {
+String[] szavak = teljesSzoveg.trim().split("\\s+");
+
+String min = szavak[0];
+
+for (String s : szavak) {
+if (s.length() < min.length()) {
+min = s;
+}
+}
+
+return min;
+}
+________________________________________
+🔷 4. Karakter előfordulás
+
+public int karakterDb(String szoveg, char c) {
+int db = 0;
+
+for (int i = 0; i < szoveg.length(); i++) {
+if (szoveg.charAt(i) == c) {
+db++;
+}
+}
+
+return db;
+}
+________________________________________
+🔷 5. Szó átalakító (ABC sorrend középen)
+import java.util.Arrays;
+
+public String atalakit(String szo) {
+if (szo.length() <= 2) return szo;
+
+char elso = szo.charAt(0);
+char utolso = szo.charAt(szo.length() - 1);
+
+char[] kozep = szo.substring(1, szo.length() - 1).toCharArray();
+
+Arrays.sort(kozep);
+
+return elso + new String(kozep) + utolso;
+}
+________________________________________
+🔷 6. Különböző karakterek (sorrend megmarad!)
+import java.util.*;
+
+public String kulonbozoKarakterek() {
+Set<Character> halmaz = new LinkedHashSet<>();
+
+for (char c : teljesSzoveg.toCharArray()) {
+if (c != ' ') {
+halmaz.add(c);
+}
+}
+
+return halmaz.toString();
+}
+Show more lines
+ha pontos formátum kell:
+return String.join(", ", halmaz.stream().map(String::valueOf).toList());
+________________________________________
+🔷 7. Karakter statisztika
+public String statisztika(String szoveg) {
+Map<Character, Integer> map = new LinkedHashMap<>();
+
+for (char c : szoveg.toCharArray()) {
+if (c == ' ') continue;
+
+map.put(c, map.getOrDefault(c, 0) + 1);
+}
+
+String eredmeny = "";
+
+for (var e : map.entrySet()) {
+eredmeny += e.getKey() + ":" + e.getValue() + ", ";
+}
+
+return eredmeny.substring(0, eredmeny.length() - 2);
+}
+________________________________________
+🔷 8. KONZOL (Main.java)
+import model.TextModel;
+
+public class Main {
+public static void main(String[] args) {
+TextModel model = new TextModel("input.txt");
+
+System.out.println("1. feladat: fájl beolvasva!");
+System.out.println("2. feladat: sorok száma: " + model.getSorokSzama());
+System.out.println("3. feladat: legrövidebb szó: " + model.getLegrovidebbSzo());
+System.out.println("4. feladat: 'a' karakter előfordulása: " 
++ model.karakterDb(model.getLegrovidebbSzo(), 'a'));
+
+System.out.println("5. feladat: átalakított szó: " 
++ model.atalakit("programozas"));
+
+System.out.println("6. feladat: különböző karakterek: " 
++ model.kulonbozoKarakterek());
+
+System.out.println("7. feladat: karakterek száma: " 
++ model.statisztika(model.getLegrovidebbSzo()));
+}
+}
+________________________________________
+🔷 9. SWING GUI
+Alap ablak
+JFrame frame = new JFrame();
+frame.setSize(600, 400);
+frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+
+________________________________________
+Layout
+frame.setLayout(new BorderLayout());
+
+JTextArea area = new JTextArea();
+frame.add(new JScrollPane(area), BorderLayout.CENTER);
+
+JPanel balPanel = new JPanel();
+balPanel.setLayout(new BoxLayout(balPanel, BoxLayout.Y_AXIS));
+frame.add(balPanel, BorderLayout.WEST);
+________________________________________
+Gombok
+JButton eredetiBtn = new JButton("Eredeti");
+JButton rovidBtn = new JButton("Rövid szó");
+JButton atalakitBtn = new JButton("Átalakító");
+
+balPanel.add(eredetiBtn);
+balPanel.add(rovidBtn);
+balPanel.add(atalakitBtn);
+________________________________________
+Spinner
+SpinnerNumberModel modelSpinner = new SpinnerNumberModel(2, 2, 100, 1);
+JSpinner spinner = new JSpinner(modelSpinner);
+
+balPanel.add(spinner);
+________________________________________
+🔷 10. Gomb működések
+Eredeti
+eredetiBtn.addActionListener(e -> {
+area.setText("");
+area.setText(model.getTeljesSzoveg());
+});
+________________________________________
+Rövid szó
+
+rovidBtn.addActionListener(e -> {
+area.setText(model.getLegrovidebbSzo());
+});
+________________________________________
+Átalakító
+atalakitBtn.addActionListener(e -> {
+area.setText("");
+
+int db = (int) spinner.getValue();
+
+String[] szavak = model.getTeljesSzoveg().split("\\s+");
+
+area.append(model.getTeljesSzoveg() + "\n");
+
+for (int i = 1; i < db; i++) {
+for (String s : szavak) {
+area.append(model.atalakit(s) + " ");
+}
+area.append("\n");
+}
+});
+Show more lines
+________________________________________
+🔷 11. Kilépés
+frame.addWindowListener(new WindowAdapter() {
+    @Override
+    public void windowClosing(WindowEvent e) {
+        int valasz = JOptionPane.showConfirmDialog(
+                frame,
+                "Biztos ki szeretnél lépni?",
+                "Kilépés",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (valasz == JOptionPane.YES_OPTION) {
+            System.exit(0);
+        }
+    }
+});

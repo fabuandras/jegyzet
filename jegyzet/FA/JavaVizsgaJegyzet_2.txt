@@ -1,0 +1,440 @@
+Java
+
+VizsgaGyakorlo minta feladat
+
+------------------------------------------------------------
+
+Mappa struktúra:
+
+src
+   main
+      java
+         app (packages)
+            Program.java
+         modell (packages)
+            Szavak.java
+            SzavakKezelo.java
+         nezet (packages)
+            Konzol.java
+            Swing.java
+
+src-én kívül van az "adatok.txt"
+
+------------------------------------------------------------
+
+adatok.txt tartalma:
+
+
+Ma az Etele plázában gyakorlunk a szakmai vizsgára.
+
+------------------------------------------------------------
+
+Program.java tartalma:
+
+
+package app;
+
+import nezet.Konzol;
+import nezet.Swing;
+
+import javax.swing.*;
+
+public class Program {
+    static void main(String[] args) {
+        new Konzol();
+        SwingUtilities.invokeLater(() -> new Swing().setVisible(true));
+    }
+}
+
+------------------------------------------------------------
+
+Szavak.java tartalma:
+
+
+package modell;
+
+public class Szavak {
+    private String eredetiSzoveg;
+
+    public Szavak(String eredetiSzoveg) {
+        this.eredetiSzoveg = eredetiSzoveg;
+    }
+
+    public String getEredetiSzoveg() {
+        return eredetiSzoveg;
+    }
+
+    public void setEredetiSzoveg(String eredetiSzoveg) {
+        this.eredetiSzoveg = eredetiSzoveg;
+    }
+
+    @Override
+    public String toString() {
+        return eredetiSzoveg;
+    }
+}
+
+------------------------------------------------------------
+
+SzavakKezelo.java tartalma:
+
+
+package modell;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+public class SzavakKezelo {
+    private Szavak szavak;
+    private Random random;
+
+    public SzavakKezelo() {
+       random = new Random();
+       szavak = new Szavak(beolvas());
+    }
+
+    // 1. feladat
+    private String beolvas() {
+        try {
+            return Files.readString(Path.of("adatok.txt"), StandardCharsets.UTF_8).trim();
+        }
+        catch (IOException e) {
+            System.out.println("Hibás fájlbeolvasás!");
+            return "";
+        }
+    }
+
+    public String getEredetiSzoveg() {
+        return szavak.getEredetiSzoveg();
+    }
+
+    public String[] szoTomb() {
+        if (getEredetiSzoveg().isEmpty()) {
+            return new String[0];
+        }
+        return getEredetiSzoveg().split("\\s+");
+    }
+
+    public String[] sorokTomb() {
+        if (getEredetiSzoveg().isEmpty()) {
+            return new String[0];
+        }
+        return getEredetiSzoveg().split("\\R");
+    }
+
+    // 2. feladat
+    public int sorokSzama() {
+        return sorokTomb().length;
+    }
+
+    // 3. feladat
+    public String legrovidebbSzo() {
+        String[] tomb = szoTomb();
+        if (tomb.length == 0) {
+            return "";
+        }
+
+        String min = tomb[0];
+        for (int i = 0; i < tomb.length; i++) {
+            if (tomb[i].length() < min.length()) {
+                min = tomb[i];
+            }
+        }
+        return min;
+    }
+
+    // 4. feladat
+    public int betuDb(String szoveg, char betu) {
+        int db = 0;
+        for (int i = 0; i < szoveg.length(); i++) {
+            if (szoveg.charAt(i) == betu) {
+                db++;
+            }
+        }
+        return db;
+    }
+
+    // 5. feladat
+    public String atalakito(String szo) {
+        if (szo == null || szo.length() <= 2) {
+            return szo;
+        }
+
+        char elso = szo.charAt(0);
+        char utolso = szo.charAt(szo.length() - 1);
+
+        // köztes karakterek listába
+        List<Character> kozepe = new ArrayList<>();
+        for (int i = 1; i < szo.length() - 1; i++) {
+            kozepe.add(szo.charAt(i));
+        }
+
+        // ABC sorrend
+        Collections.sort(kozepe);
+
+        // összerakás (nincs for-each!)
+        StringBuilder sb = new StringBuilder();
+        sb.append(elso);
+
+        for (int i = 0; i < kozepe.size(); i++) {
+            sb.append(kozepe.get(i));
+        }
+
+        sb.append(utolso);
+
+        return sb.toString();
+    }
+
+    // 6. feladat
+    public String kulonbozoKarakterek() {
+        String szoveg = getEredetiSzoveg();
+        String kulonbozok = "";
+
+        for (int i = 0; i < szoveg.length(); i++) {
+            char c = szoveg.charAt(i);
+
+            // ha még nincs benne, hozzáadjuk
+            if (kulonbozok.indexOf(c) == -1) {
+                if (!kulonbozok.isEmpty()) {
+                    kulonbozok += ", ";
+                }
+                kulonbozok += c;
+            }
+        }
+
+        return kulonbozok;
+    }
+
+    // 7. feladat:
+    public String karakterekSzama(String szoveg) {
+        String kulonbozok = "";
+        int[] db = new int[65536]; // minden karakterre
+
+        // karakterek számolása
+        for (int i = 0; i < szoveg.length(); i++) {
+            char c = szoveg.charAt(i);
+            db[c]++;
+            if (kulonbozok.indexOf(c) == -1) {
+                kulonbozok += c;
+            }
+        }
+
+        // eredmény összeállítása
+        String eredmeny = "";
+        for (int i = 0; i < kulonbozok.length(); i++) {
+            char c = kulonbozok.charAt(i);
+            eredmeny += c + ":" + db[c];
+            if (i < kulonbozok.length() - 1) {
+                eredmeny += ", ";
+            }
+        }
+
+        return eredmeny;
+    }
+}
+
+------------------------------------------------------------
+
+Konzol.java tartalma:
+
+
+package nezet;
+
+import modell.SzavakKezelo;
+
+import java.util.Random;
+
+public class Konzol {
+    private SzavakKezelo modell;
+
+    public Konzol() {
+        modell = new SzavakKezelo();
+
+        //1.
+        System.out.println("1. feladat: fájl sikeresen beolvasva!");
+        //2.
+        System.out.println("2. feladat: sorok száma: " + modell.sorokSzama());
+        //3.
+        System.out.println("3. feladat: legrövidebb szó: " + modell.legrovidebbSzo());
+        //4.
+        String szoveg = modell.getEredetiSzoveg();
+        char betu = 'a';
+        System.out.println("4. feladat: '" + betu + "' karakter előfordulása: " + modell.betuDb(szoveg, betu));
+        //5.
+        String[] tomb = modell.szoTomb();
+        Random random = new Random();
+        String randomSzo = tomb[random.nextInt(tomb.length)];
+        System.out.println("5. feladat: átalakított szó: " + modell.atalakito(randomSzo));
+        //6.
+        System.out.println("6. feladat: különböző karakterek: " + modell.kulonbozoKarakterek());
+        //7.
+        System.out.println("7. feladat: karakterek száma: " + modell.karakterekSzama(modell.getEredetiSzoveg()));
+    }
+}
+
+------------------------------------------------------------
+
+Swing.java tartalma:
+
+
+package nezet;
+
+import modell.SzavakKezelo;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+public class Swing extends JFrame {
+    private SzavakKezelo modell;
+    private JTextArea textArea;
+    private JSpinner spinner;
+    private JButton btnEredeti;
+    private JButton btnRovidSzo;
+    private JButton btnAtalakito;
+
+    public Swing() {
+        // Modell példányosítása
+        modell = new SzavakKezelo();
+
+        // Ablak alapvető beállításai
+        setTitle("Vizsgafelkészítő – Java Swing GUI");
+        setSize(600, 400);
+        setLocationRelativeTo(null); // Képernyő közepére helyezés
+
+        // Kilépés kezelése: Ne záródjon be automatikusan, mi kezeljük!
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                probalKilepni();
+            }
+        });
+
+        // Komponensek inicializálása
+        initKomponensek();
+
+        // Eseménykezelők hozzáadása
+        initEsemnyek();
+    }
+
+    private void initKomponensek() {
+        // Fő elrendezés: BorderLayout
+        setLayout(new BorderLayout(10, 10));
+
+        // JOBB OLDAL: JTextArea egy görgetősávban (JScrollPane)
+        textArea = new JTextArea();
+        textArea.setEditable(false); // Ne lehessen beleírni kézzel
+        JScrollPane scrollPane = new JScrollPane(textArea);
+        add(scrollPane, BorderLayout.CENTER); // A CENTER kitölti a jobb/középső részt
+
+        // BAL OLDAL: Gombok és a Spinner egymás alatt
+        JPanel balPanel = new JPanel();
+        // 4 sor, 1 oszlop, 5-5 pixel térközökkel
+        balPanel.setLayout(new GridLayout(4, 1, 5, 5));
+
+        btnEredeti = new JButton("Eredeti");
+        btnRovidSzo = new JButton("Rövid szó");
+        btnAtalakito = new JButton("Átalakító");
+
+        // JSpinner inicializálása a megadott kód alapján
+        SpinnerNumberModel spinnerModel = new SpinnerNumberModel(2, 2, 100, 1);
+        spinner = new JSpinner(spinnerModel);
+
+        // Komponensek hozzáadása a bal oldali panelhez a megadott sorrendben
+        balPanel.add(btnEredeti);
+        balPanel.add(btnRovidSzo);
+        balPanel.add(btnAtalakito);
+        balPanel.add(spinner);
+
+        // A bal oldali panelt egy külön konténerbe tesszük, hogy ne nyújtsa szét teljesen a BorderLayout
+        JPanel nyugatKontener = new JPanel(new BorderLayout());
+        nyugatKontener.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 0));
+        nyugatKontener.add(balPanel, BorderLayout.NORTH);
+
+        add(nyugatKontener, BorderLayout.WEST);
+    }
+
+    private void initEsemnyek() {
+        // 🟩 Eredeti gomb működése
+        btnEredeti.addActionListener(e -> {
+            textArea.setText(""); // A JTextArea tartalmát előtte törölni kell
+            textArea.setText(modell.getEredetiSzoveg()); // Megjeleníti az eredeti szöveget
+        });
+
+        // 🟦 Rövid szó gomb működése
+        btnRovidSzo.addActionListener(e -> {
+            textArea.setText(""); // Máshol nem jelenik meg más adat (törlés)
+            textArea.setText(modell.legrovidebbSzo()); // Megjeleníti a legrövidebb szót
+        });
+
+        // 🟨 Átalakító gomb működése
+        btnAtalakito.addActionListener(e -> {
+            textArea.setText(""); // Törlés a biztonság kedvéért, hogy csak a generált tartalom legyen itt
+
+            int darabszam = (int) spinner.getValue();
+            String[] sorok = modell.sorokTomb();
+
+            StringBuilder sb = new StringBuilder();
+
+            for (int i = 0; i < darabszam; i++) {
+                // Ha a kért darabszám több, mint ahány sor van a fájlban, a meglévő sorokat ismételjük (szükség szerint)
+                String aktualisSor = sorok[i % sorok.length];
+
+                // Szétbontjuk szavakra a sort a szóközök mentén
+                String[] szavak = aktualisSor.split("\\s+");
+
+                // Az egyes szavakat az 5. feladat metódusával átalakítva fűzzük össze
+                for (int j = 0; j < szavak.length; j++) {
+                    sb.append(modell.atalakito(szavak[j]));
+                    if (j < szavak.length - 1) {
+                        sb.append(" "); // Szavak közötti szóköz visszaállítása
+                    }
+                }
+
+                // Új sor karakter, kivéve az utolsó sor után (opcionális)
+                if (i < darabszam - 1) {
+                    sb.append("\n");
+                }
+            }
+
+            textArea.setText(sb.toString());
+        });
+    }
+
+    // Kilépés megerősítése
+    private void probalKilepni() {
+        int valasz = JOptionPane.showConfirmDialog(
+                this,
+                "Biztos ki szeretnél lépni?",
+                "Megerősítés",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        // Csak yes válasz esetén záródjon be az alkalmazás, egyébként marad nyitva
+        if (valasz == JOptionPane.YES_OPTION) {
+            System.exit(0);
+        }
+    }
+}
+
+------------------------------------------------------------
+
+Konzol kinézet:
+
+
+1. feladat: fájl sikeresen beolvasva!
+2. feladat: sorok száma: 1
+3. feladat: legrövidebb szó: a
+4. feladat: 'a' karakter előfordulása: 8
+5. feladat: átalakított szó: gaklnoruyk
+6. feladat: különböző karakterek: M, a, z, E, t, e, l, p, á, b, n, g, y, k, o, r, u, s, m, i, v, .
+7. feladat: karakterek száma: M:1, a:8,  :7, z:4, E:1, t:1, e:2, l:3, p:1, á:3, b:1, n:2, g:2, y:1, k:3, o:1, r:2, u:1, s:2, m:1, i:2, v:1, .:1
